@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { PublicWebsiteData, SalonBookingRecord, WeddingBookingRecord } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { AppWatermark } from './AppWatermark';
 import { ThemeToggle, type AppTheme } from './ThemeToggle';
 import { FacebookIcon, InstagramIcon, ThreadsIcon, TikTokIcon, XSocialIcon, YouTubeIcon } from './SocialIcons';
 import { apiFetch } from '../lib/api';
@@ -1064,8 +1065,9 @@ export function PublicWebsite({ data, theme, onToggleTheme, onOpenLogin, onNotif
             <p className="pt-3 text-xs text-pink-200/70">Pembayaran resmi: {settings.bank_name} {settings.bank_account} a.n. {settings.bank_holder}</p>
           </div>
         </div>
-        <div className="border-t border-white/10 py-4 text-center text-xs text-pink-100/60">
-          © 2026 {settings.company_name || 'Beauty Care Me'} — Beauty Salon &amp; Wedding Organizer. Zona Waktu Asia/Jakarta.
+        <div className="border-t border-white/10 py-4 px-4 text-center text-xs text-pink-100/60 space-y-1.5">
+          <p>© 2026 {settings.company_name || 'Beauty Care Me'} — Beauty Salon &amp; Wedding Organizer. Zona Waktu Asia/Jakarta.</p>
+          <AppWatermark variant="footer-dark" />
         </div>
       </footer>
 

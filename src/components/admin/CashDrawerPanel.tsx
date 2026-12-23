@@ -21,6 +21,7 @@ import type {
 } from '../../types';
 import { apiFetch } from '../../lib/api';
 import { exportToCsv, formatRupiah, formatTanggalWaktuID } from '../../utils/format';
+import { AppWatermark } from '../AppWatermark';
 import { BrandLogo } from '../BrandLogo';
 
 const IDR_DENOMINATIONS = [100000, 75000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100];
@@ -1146,6 +1147,8 @@ export function CashDrawerPanel({
                   </p>
                 </div>
               </div>
+
+              <AppWatermark variant="print" />
             </div>
           </div>
         </div>

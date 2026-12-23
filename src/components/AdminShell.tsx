@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { NotificationRecord, RoleRecord, SettingsRecord, UserRecord } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { AppWatermark } from './AppWatermark';
 import { ThemeToggle, type AppTheme } from './ThemeToggle';
 import { apiFetch } from '../lib/api';
 import { formatTanggalWaktuID, getJakartaNowParts } from '../utils/format';
@@ -164,6 +165,8 @@ export function AdminShell({
             <span>Keluar</span>
           </button>
         </div>
+
+        <AppWatermark variant="sidebar" />
       </nav>
     </div>
   );
@@ -314,6 +317,7 @@ export function AdminShell({
             {activeTab === 'settings' && (
               <SettingsView onNotify={onNotify} onChanged={() => void loadDashboard()} onWebsiteUpdated={onWebsiteUpdated} />
             )}
+            <AppWatermark variant="footer-admin" />
           </div>
         </main>
       </div>

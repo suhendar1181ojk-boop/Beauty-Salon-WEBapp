@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Lock, ShieldCheck, User } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { AppWatermark } from './AppWatermark';
 import { ThemeToggle, type AppTheme } from './ThemeToggle';
 import { apiFetch, setAuthToken } from '../lib/api';
 import type { RoleRecord, UserRecord } from '../types';
@@ -194,6 +195,8 @@ export function AuthScreen({
             {loading ? 'Memproses...' : needsSetup ? 'Buat Akun Super Admin' : 'Masuk ke Dasbor'}
           </button>
         </form>
+
+        <AppWatermark variant="auth" />
       </div>
     </div>
   );

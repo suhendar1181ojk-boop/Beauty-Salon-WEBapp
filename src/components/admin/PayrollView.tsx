@@ -34,6 +34,7 @@ import {
   PAYROLL_DIVISIONS,
   PAYROLL_GRADES,
 } from '../../utils/payroll';
+import { AppWatermark } from '../AppWatermark';
 import { BrandLogo } from '../BrandLogo';
 import { ChartCanvas } from '../ChartCanvas';
 
@@ -1640,6 +1641,8 @@ export function PayrollView({ onNotify, onChanged, settings }: PayrollViewProps)
                   </p>
                 </div>
               </div>
+
+              <AppWatermark variant="print" />
             </div>
           </div>
         </div>

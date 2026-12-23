@@ -272,6 +272,21 @@ html.theme-dark footer {
   border-top: 1px solid #3B2361;
 }
 
+html.theme-dark footer.bcm-admin-footer {
+  background-color: transparent !important;
+  border-top-color: #36205B !important;
+}
+
+html.theme-dark .bcm-admin-footer button,
+html.theme-dark [title="Lihat riwayat pembaruan aplikasi"] {
+  color: #C9A6FF !important;
+}
+
+html.theme-dark [title="Lihat riwayat pembaruan aplikasi"]:hover {
+  color: #FF8AC2 !important;
+  background-color: rgba(168, 85, 247, 0.16) !important;
+}
+
 /* Keep the white Keluar button crisp on the dark purple header */
 html.theme-dark .bcm-header-logout {
   background-color: rgba(255, 255, 255, 0.16) !important;

@@ -1,0 +1,6 @@
+{
+  "name": "Beauty Care Me",
+  "description": "Integrated Beauty Salon & Wedding Organizer management platform with public website, online booking, POS cashier, inventory, CRM, wedding project management, double-entry finance, and ready-to-deploy Google Apps Script (Code.gs + Google Sheets).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

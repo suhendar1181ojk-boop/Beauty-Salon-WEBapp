@@ -5,6 +5,17 @@ import { PublicWebsite } from './components/PublicWebsite';
 import { AuthScreen } from './components/AuthScreen';
 import { AdminShell } from './components/AdminShell';
 import { ToastContainer, type ToastItem } from './components/Toast';
+import type { AppTheme } from './components/ThemeToggle';
+
+const THEME_STORAGE_KEY = 'bcm_theme';
+
+function getInitialTheme(): AppTheme {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
 
 type ViewMode = 'public' | 'login' | 'admin';
 
@@ -16,6 +27,20 @@ export default function App() {
   const [role, setRole] = useState<RoleRecord | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [theme, setTheme] = useState<AppTheme>(getInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('theme-dark', theme === 'dark');
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage quota/privacy errors
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const notify = useCallback((type: ToastItem['type'], message: string) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -104,6 +129,8 @@ export default function App() {
       {view === 'public' && (
         <PublicWebsite
           data={websiteData}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onOpenLogin={() => void handleOpenLogin()}
           onNotify={notify}
         />
@@ -113,6 +140,10 @@ export default function App() {
         <AuthScreen
           hasAdmin={authStatus.hasAdmin}
           passcodeConfigured={authStatus.passcodeConfigured}
+          logoUrl={websiteData.settings.logo_url}
+          companyName={websiteData.settings.company_name}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onSuccess={(u, r) => {
             setUser(u);
             setRole(r);
@@ -129,6 +160,8 @@ export default function App() {
           user={user}
           role={role}
           settings={websiteData.settings}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onLogout={() => void handleLogout()}
           onViewWebsite={() => setView('public')}
           onWebsiteUpdated={() => void loadWebsite()}

@@ -1,18 +1,33 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Lock, ShieldCheck, User } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { ThemeToggle, type AppTheme } from './ThemeToggle';
 import { apiFetch, setAuthToken } from '../lib/api';
 import type { RoleRecord, UserRecord } from '../types';
 
 interface AuthScreenProps {
   hasAdmin: boolean;
   passcodeConfigured: boolean;
+  logoUrl?: string;
+  companyName?: string;
+  theme: AppTheme;
+  onToggleTheme: () => void;
   onSuccess: (user: UserRecord, role: RoleRecord) => void;
   onBackToSite: () => void;
   onNotify: (type: 'success' | 'error' | 'warning', message: string) => void;
 }
 
-export function AuthScreen({ hasAdmin, passcodeConfigured, onSuccess, onBackToSite, onNotify }: AuthScreenProps) {
+export function AuthScreen({
+  hasAdmin,
+  passcodeConfigured,
+  logoUrl,
+  companyName,
+  theme,
+  onToggleTheme,
+  onSuccess,
+  onBackToSite,
+  onNotify,
+}: AuthScreenProps) {
   const needsSetup = !hasAdmin && !passcodeConfigured;
   const [username, setUsername] = useState(needsSetup ? 'admin' : '');
   const [fullName, setFullName] = useState('Pemilik : Admin');
@@ -55,18 +70,21 @@ export function AuthScreen({ hasAdmin, passcodeConfigured, onSuccess, onBackToSi
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#FFF0F6] via-[#FFF8FB] to-[#F4ECFF] flex items-center justify-center p-4">
+    <div className="min-h-screen bcm-auth-bg flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-3xl bg-white p-7 sm:p-8 bcm-card-shadow bcm-soft-border">
-        <div className="flex items-center justify-between mb-6">
-          <BrandLogo />
-          <button
-            type="button"
-            onClick={onBackToSite}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#594A6B] hover:text-[#E60073] cursor-pointer whitespace-nowrap"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Website
-          </button>
+        <div className="flex items-center justify-between gap-2 mb-6">
+          <BrandLogo size="md" logoUrl={logoUrl} companyName={companyName} />
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} variant="surface" className="h-8 w-8" />
+            <button
+              type="button"
+              onClick={onBackToSite}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#594A6B] hover:text-[#E60073] cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Website
+            </button>
+          </div>
         </div>
 
         <div className="mb-6">

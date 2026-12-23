@@ -7,10 +7,12 @@ import { createServer as createViteServer } from 'vite';
 import {
   addActivityLog,
   addNotification,
+  createPreRestoreSnapshot,
   getDb,
   nextId,
   nowIso,
   postJournalEntry,
+  replaceDbState,
   resetOperationalData,
   saveDb,
   todayJakarta,
@@ -466,7 +468,7 @@ async function startServer() {
 
   app.post('/api/upload', requireAuth, (req: AuthedRequest, res) => {
     const rawDataUrl = String(req.body?.dataUrl || '');
-    const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/.exec(rawDataUrl);
+    const match = /^data:(image\/(?:jpeg|jpg|pjpeg|png|x-png|webp)|application\/octet-stream);base64,([A-Za-z0-9+/=\s]+)$/i.exec(rawDataUrl);
     if (!match) {
       res.status(400).json({ error: 'Format file tidak didukung. Gunakan gambar JPG, PNG, atau WebP.' });
       return;
@@ -3315,6 +3317,212 @@ async function startServer() {
     const safeClone = { ...rest, Users: db.Users.map(sanitizeUser) };
     res.setHeader('Content-Disposition', `attachment; filename="beauty-care-me-backup-${todayJakarta()}.json"`);
     res.json(safeClone);
+  });
+
+  app.post('/api/system/restore', requireAuth, requirePerm('settings'), (req: AuthedRequest, res) => {
+    if (req.authUser!.role_id !== 'SUPER_ADMIN') {
+      res.status(403).json({ error: 'Hanya Super Admin yang dapat mengunggah & memulihkan database.' });
+      return;
+    }
+
+    const forbiddenKeys = new Set(['__proto__', 'constructor', 'prototype']);
+    const sanitizeJson = (value: unknown, depth = 0): unknown => {
+      if (depth > 20) return null;
+      if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        return value;
+      }
+      if (Array.isArray(value)) {
+        return value.map((item) => sanitizeJson(item, depth + 1));
+      }
+      if (typeof value === 'object') {
+        const clean: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+          if (forbiddenKeys.has(k)) continue;
+          clean[k] = sanitizeJson(v, depth + 1);
+        }
+        return clean;
+      }
+      return null;
+    };
+
+    const rawCandidate =
+      req.body && typeof req.body === 'object' && 'database' in req.body
+        ? (req.body as { database?: unknown }).database
+        : req.body;
+
+    if (!rawCandidate || typeof rawCandidate !== 'object' || Array.isArray(rawCandidate)) {
+      res.status(400).json({ error: 'Format file JSON tidak valid. Harus berupa objek database Beauty Care Me.' });
+      return;
+    }
+
+    const incoming = sanitizeJson(rawCandidate) as Record<string, unknown>;
+    const arrayKeys = [
+      'Roles',
+      'Customers',
+      'Employees',
+      'Services',
+      'Service_Categories',
+      'Products',
+      'Product_Categories',
+      'Suppliers',
+      'Stock_In',
+      'Stock_Out',
+      'Stock_Movements',
+      'Service_Recipes',
+      'Salon_Bookings',
+      'Transactions',
+      'Transaction_Details',
+      'Payments',
+      'Cash_Drawers',
+      'Cash_Drawer_Movements',
+      'Attendance',
+      'Employee_Commissions',
+      'Salaries',
+      'Wedding_Packages',
+      'Wedding_Bookings',
+      'Wedding_Projects',
+      'Wedding_Timeline',
+      'Wedding_Tasks',
+      'Vendors',
+      'Vendor_Bookings',
+      'Wedding_Budget',
+      'Wedding_Expenses',
+      'Expenses',
+      'Cash_Bank',
+      'Accounts',
+      'Journal',
+      'Journal_Details',
+      'Promotions',
+      'Testimonials',
+      'Gallery',
+      'Notifications',
+      'Activity_Logs',
+    ] as const;
+
+    const recognizedArrayCount = arrayKeys.filter((k) => Array.isArray(incoming[k])).length;
+    const hasValidSettings =
+      Boolean(incoming.Settings) && typeof incoming.Settings === 'object' && !Array.isArray(incoming.Settings);
+
+    if (!hasValidSettings && recognizedArrayCount < 3) {
+      res.status(400).json({
+        error: 'Isi file bukan backup database Beauty Care Me yang valid (Settings / tabel modul tidak ditemukan).',
+      });
+      return;
+    }
+
+    // Ensure every supplied known key is an array
+    for (const k of arrayKeys) {
+      if (incoming[k] !== undefined && !Array.isArray(incoming[k])) {
+        res.status(400).json({ error: `Kolom tabel "${k}" pada file JSON harus berupa array.` });
+        return;
+      }
+    }
+
+    const prevDb = getDb();
+    const preservedUsers = [...prevDb.Users];
+    const preservedGasLock = prevDb.Gas_Lock;
+
+    const nextCounters: Record<string, number> = {};
+    if (incoming.counters && typeof incoming.counters === 'object' && !Array.isArray(incoming.counters)) {
+      for (const [k, v] of Object.entries(incoming.counters as Record<string, unknown>)) {
+        const num = Number(v);
+        if (Number.isFinite(num) && num >= 0) {
+          nextCounters[k] = Math.floor(num);
+        }
+      }
+    } else {
+      Object.assign(nextCounters, prevDb.counters);
+    }
+
+    const safeUrlFields = new Set([
+      'logo_url',
+      'hero_image_url',
+      'instagram_url',
+      'tiktok_url',
+      'facebook_url',
+      'youtube_url',
+      'threads_url',
+      'x_url',
+      'google_maps_url',
+    ]);
+    const nextSettings = { ...prevDb.Settings } as unknown as Record<string, unknown>;
+    if (hasValidSettings) {
+      for (const [k, v] of Object.entries(incoming.Settings as Record<string, unknown>)) {
+        if (forbiddenKeys.has(k)) continue;
+        if (safeUrlFields.has(k)) {
+          const str = String(v ?? '').trim();
+          if (str && /^(javascript|data|vbscript|file):/i.test(str)) continue;
+          nextSettings[k] = str;
+        } else {
+          nextSettings[k] = v;
+        }
+      }
+    }
+    nextSettings.updated_at = nowIso();
+
+    const nextDb: Record<string, unknown> = {
+      counters: nextCounters,
+      Users: preservedUsers,
+      Settings: nextSettings,
+    };
+
+    const fallbackPrevArrays = new Set<string>(['Roles', 'Accounts', 'Cash_Bank']);
+    for (const k of arrayKeys) {
+      const provided = incoming[k];
+      if (Array.isArray(provided)) {
+        if (fallbackPrevArrays.has(k) && provided.length === 0) {
+          nextDb[k] = [...(prevDb[k] as unknown[])];
+        } else {
+          nextDb[k] = provided;
+        }
+      } else {
+        nextDb[k] = fallbackPrevArrays.has(k) ? [...(prevDb[k] as unknown[])] : [];
+      }
+    }
+
+    if (preservedGasLock) {
+      nextDb.Gas_Lock = preservedGasLock;
+    }
+
+    try {
+      createPreRestoreSnapshot();
+      const typedNextDb = nextDb as unknown as DatabaseState;
+      const fileLabel = String((req.body as { filename?: unknown })?.filename || 'backup.json')
+        .replace(/[^\w.\-\s()]/g, '')
+        .slice(0, 80);
+
+      const summary = {
+        customers: typedNextDb.Customers.length,
+        services: typedNextDb.Services.length,
+        products: typedNextDb.Products.length,
+        transactions: typedNextDb.Transactions.length,
+        salonBookings: typedNextDb.Salon_Bookings.length,
+        weddingBookings: typedNextDb.Wedding_Bookings.length,
+        employees: typedNextDb.Employees.length,
+        expenses: typedNextDb.Expenses.length,
+        salaries: typedNextDb.Salaries.length,
+        cashDrawers: typedNextDb.Cash_Drawers.length,
+        journal: typedNextDb.Journal.length,
+      };
+      const totalRecords = Object.values(summary).reduce((acc, n) => acc + n, 0);
+
+      addActivityLog(
+        typedNextDb,
+        req.authUser!,
+        'RESTORE_DATABASE',
+        'Pengaturan',
+        `Memulihkan database dari file JSON "${fileLabel}" (${totalRecords} data utama). Akun & kunci Apps Script dipertahankan.`
+      );
+      replaceDbState(typedNextDb);
+
+      res.json({
+        ok: true,
+        message: `Database berhasil dipulihkan dari "${fileLabel}" (${totalRecords} data utama). Akun login & password Apps Script tetap aman.`,
+        summary,
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Gagal memulihkan database JSON.' });
+    }
   });
 
   app.post('/api/system/seed-demo', requireAuth, requirePerm('settings'), (req: AuthedRequest, res) => {

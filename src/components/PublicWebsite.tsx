@@ -21,17 +21,20 @@ import {
 } from 'lucide-react';
 import type { PublicWebsiteData, SalonBookingRecord, WeddingBookingRecord } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { ThemeToggle, type AppTheme } from './ThemeToggle';
 import { FacebookIcon, InstagramIcon, ThreadsIcon, TikTokIcon, XSocialIcon, YouTubeIcon } from './SocialIcons';
 import { apiFetch } from '../lib/api';
 import { formatRupiah, formatSocialHandle, formatTanggalID, getJakartaNowParts, normalizeSocialUrl, safeImageUrl } from '../utils/format';
 
 interface PublicWebsiteProps {
   data: PublicWebsiteData;
+  theme: AppTheme;
+  onToggleTheme: () => void;
   onOpenLogin: () => void;
   onNotify: (type: 'success' | 'error' | 'warning', message: string) => void;
 }
 
-export function PublicWebsite({ data, onOpenLogin, onNotify }: PublicWebsiteProps) {
+export function PublicWebsite({ data, theme, onToggleTheme, onOpenLogin, onNotify }: PublicWebsiteProps) {
   const { settings, services, weddingPackages, gallery, testimonials, team, promotions } = data;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('beranda');
@@ -257,6 +260,7 @@ export function PublicWebsite({ data, onOpenLogin, onNotify }: PublicWebsiteProp
       <header className="sticky top-0 z-40 border-b border-[#F6D5E5] bg-[#FFF5FA]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 h-[74px]">
           <BrandLogo
+            size="md"
             logoUrl={settings.logo_url}
             companyName={settings.company_name}
             onClick={() => {
@@ -282,7 +286,8 @@ export function PublicWebsite({ data, onOpenLogin, onNotify }: PublicWebsiteProp
             ))}
           </nav>
 
-          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          <div className="hidden md:flex items-center gap-2 shrink-0">
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} variant="surface" />
             <button
               type="button"
               onClick={() => openSalonBooking()}
@@ -301,14 +306,17 @@ export function PublicWebsite({ data, onOpenLogin, onNotify }: PublicWebsiteProp
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden rounded-lg border border-[#F6D5E5] bg-white p-2 text-[#29213A] cursor-pointer"
-            aria-label="Menu Navigasi"
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden shrink-0">
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} variant="surface" className="h-9 w-9 md:hidden" />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="rounded-lg border border-[#F6D5E5] bg-white p-2 text-[#29213A] cursor-pointer"
+              aria-label="Menu Navigasi"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         {mobileMenuOpen && (
@@ -363,7 +371,7 @@ export function PublicWebsite({ data, onOpenLogin, onNotify }: PublicWebsiteProp
             referrerPolicy="no-referrer"
             className="absolute inset-0 h-full w-full object-cover object-center lg:object-[72%_25%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#FFF5FA]/95 via-[#FFF5FA]/82 to-[#FFF5FA]/15" />
+          <div className="absolute inset-0 bcm-hero-overlay" />
 
           <div className="relative z-10 w-full px-6 sm:px-10 lg:px-16 py-12 lg:py-16 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
             <div className="max-w-xl">
@@ -715,7 +723,7 @@ export function PublicWebsite({ data, onOpenLogin, onNotify }: PublicWebsiteProp
       </section>
 
       {/* PAKET WEDDING ORGANIZER */}
-      <section id="wedding" className="bg-gradient-to-b from-[#FCE4EF]/55 to-[#FFF8FB] py-16 border-y border-[#F6D5E5]">
+      <section id="wedding" className="bcm-wedding-section py-16 border-y border-[#F6D5E5]">
         <div className="mx-auto max-w-[1380px] px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <p className="text-sm font-semibold text-[#7B2CBF]">Wedding Organizer Terintegrasi</p>
@@ -973,8 +981,17 @@ export function PublicWebsite({ data, onOpenLogin, onNotify }: PublicWebsiteProp
       <footer id="kontak" className="bg-[#29213A] text-white">
         <div className="mx-auto max-w-[1380px] px-4 sm:px-6 py-14 grid grid-cols-1 md:grid-cols-3 gap-10">
           <div>
-            <p className="font-display text-2xl font-bold text-white">{settings.company_name || 'Beauty Care Me'}</p>
-            <p className="mt-2 text-sm text-pink-100/80 leading-relaxed max-w-sm">
+            <BrandLogo
+              size="lg"
+              tone="dark"
+              logoUrl={settings.logo_url}
+              companyName={settings.company_name || 'Beauty Care Me'}
+              onClick={() => {
+                setActiveNav('beranda');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+            <p className="mt-3 text-sm text-pink-100/80 leading-relaxed max-w-sm">
               {settings.tagline}. Perawatan kecantikan modern dan layanan Wedding Organizer profesional terintegrasi.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">

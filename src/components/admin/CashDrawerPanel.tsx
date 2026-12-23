@@ -1022,7 +1022,7 @@ export function CashDrawerPanel({
             <div className="p-6 sm:p-8 space-y-5 text-[#29213A] text-xs">
               <div className="flex flex-wrap justify-between items-start gap-4 border-b-2 border-[#E60073] pb-4">
                 <div>
-                  <BrandLogo logoUrl={settings?.logo_url} companyName={settings?.company_name || 'Beauty Care Me'} />
+                  <BrandLogo size="md" logoUrl={settings?.logo_url} companyName={settings?.company_name || 'Beauty Care Me'} />
                   <p className="text-[11px] text-[#594A6B] mt-1">{settings?.address}</p>
                 </div>
                 <div className="text-right">

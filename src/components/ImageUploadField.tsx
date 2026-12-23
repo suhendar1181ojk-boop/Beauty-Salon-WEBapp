@@ -1,5 +1,5 @@
-import { useRef, useState, type ChangeEvent } from 'react';
-import { ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { ImageOff, ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
 import { getAuthToken } from '../lib/api';
 import { safeImageUrl } from '../utils/format';
 
@@ -13,7 +13,8 @@ interface ImageUploadFieldProps {
 }
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/x-png', 'image/webp'];
+const ALLOWED_EXT_RE = /\.(jpe?g|png|webp)$/i;
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -34,13 +35,21 @@ export function ImageUploadField({
 }: ImageUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  const previewUrl = safeImageUrl(value);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [previewUrl]);
 
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
+    const typeOk = file.type ? ALLOWED_TYPES.includes(file.type.toLowerCase()) : ALLOWED_EXT_RE.test(file.name);
+    if (!typeOk) {
       onError?.('Format file tidak didukung. Gunakan JPG, PNG, atau WebP.');
       return;
     }
@@ -68,6 +77,7 @@ export function ImageUploadField({
       if (!res.ok || !json.url) {
         throw new Error(json.error || 'Gagal mengunggah gambar.');
       }
+      setImgError(false);
       onChange(json.url);
     } catch (err) {
       onError?.(err instanceof Error ? err.message : 'Gagal mengunggah gambar.');
@@ -76,28 +86,33 @@ export function ImageUploadField({
     }
   };
 
-  const previewUrl = safeImageUrl(value);
-  const previewClass =
-    aspect === 'logo'
-      ? 'h-16 w-16 rounded-full'
-      : aspect === 'square'
-      ? 'h-20 w-20 rounded-xl'
-      : 'h-20 w-32 rounded-xl';
+  const isLogo = aspect === 'logo';
+  const previewClass = isLogo
+    ? 'h-20 w-40 rounded-xl bg-white p-2 border-[#E6C5D5]'
+    : aspect === 'square'
+    ? 'h-20 w-20 rounded-xl bg-[#FCE4EF] border-[#F6D5E5]'
+    : 'h-20 w-32 rounded-xl bg-[#FCE4EF] border-[#F6D5E5]';
 
   return (
     <div className="space-y-1.5">
       <label className="block text-xs font-semibold text-[#29213A]">{label}</label>
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-[#E6B2CB] bg-[#FFF8FB] p-3">
         <div
-          className={`${previewClass} shrink-0 overflow-hidden bg-[#FCE4EF] border border-[#F6D5E5] flex items-center justify-center`}
+          className={`${previewClass} shrink-0 overflow-hidden border flex items-center justify-center`}
         >
-          {previewUrl ? (
+          {previewUrl && !imgError ? (
             <img
               src={previewUrl}
               alt={label}
               referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
+              onError={() => setImgError(true)}
+              className={isLogo ? 'h-full w-full object-contain' : 'h-full w-full object-cover'}
             />
+          ) : previewUrl && imgError ? (
+            <div className="flex flex-col items-center gap-0.5 text-rose-500">
+              <ImageOff className="h-5 w-5" />
+              <span className="text-[10px] font-medium">Gagal dimuat</span>
+            </div>
           ) : (
             <ImagePlus className="h-5 w-5 text-[#E60073]/60" />
           )}
@@ -124,7 +139,10 @@ export function ImageUploadField({
             {previewUrl && (
               <button
                 type="button"
-                onClick={() => onChange('')}
+                onClick={() => {
+                  setImgError(false);
+                  onChange('');
+                }}
                 className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer whitespace-nowrap"
               >
                 <Trash2 className="h-3 w-3" /> Hapus

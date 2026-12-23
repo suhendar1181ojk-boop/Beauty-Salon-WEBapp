@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { NotificationRecord, RoleRecord, SettingsRecord, UserRecord } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { ThemeToggle, type AppTheme } from './ThemeToggle';
 import { apiFetch } from '../lib/api';
 import { formatTanggalWaktuID, getJakartaNowParts } from '../utils/format';
 import { DashboardHome, type DashboardPayload } from './admin/DashboardHome';
@@ -36,13 +37,25 @@ interface AdminShellProps {
   user: UserRecord;
   role: RoleRecord;
   settings?: SettingsRecord;
+  theme: AppTheme;
+  onToggleTheme: () => void;
   onLogout: () => void;
   onViewWebsite: () => void;
   onWebsiteUpdated: () => void;
   onNotify: (type: 'success' | 'error' | 'warning', message: string) => void;
 }
 
-export function AdminShell({ user, role, settings, onLogout, onViewWebsite, onWebsiteUpdated, onNotify }: AdminShellProps) {
+export function AdminShell({
+  user,
+  role,
+  settings,
+  theme,
+  onToggleTheme,
+  onLogout,
+  onViewWebsite,
+  onWebsiteUpdated,
+  onNotify,
+}: AdminShellProps) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawer, setMobileDrawer] = useState(false);
@@ -160,9 +173,10 @@ export function AdminShell({ user, role, settings, onLogout, onViewWebsite, onWe
       {/* TOP HEADER (matching reference image 2 vibrant pink gradient) */}
       <header className="sticky top-0 z-40 h-[68px] bcm-header-gradient text-white shadow-md no-print">
         <div className="flex h-full items-center justify-between gap-3 px-3 sm:px-5">
-          <div className="flex items-center gap-3">
-            <div className="rounded-r-full -ml-3 sm:-ml-5 bg-white py-1.5 pl-4 pr-6 shadow-sm">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="bcm-logo-ribbon rounded-r-full -ml-3 sm:-ml-5 bg-white h-[54px] flex items-center pl-3.5 pr-5 sm:pl-5 sm:pr-6 shadow-sm shrink-0">
               <BrandLogo
+                size="sm"
                 logoUrl={settings?.logo_url}
                 companyName={settings?.company_name}
                 onClick={() => setActiveTab('dashboard')}
@@ -181,7 +195,10 @@ export function AdminShell({ user, role, settings, onLogout, onViewWebsite, onWe
             </button>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-5">
+          <div className="flex items-center gap-2.5 sm:gap-4">
+            {/* Dark / Light Violet Theme Toggle */}
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} variant="header" />
+
             {/* Notification Bell */}
             <div className="relative">
               <button
@@ -232,7 +249,7 @@ export function AdminShell({ user, role, settings, onLogout, onViewWebsite, onWe
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#E60073] hover:bg-pink-50 shadow-sm cursor-pointer whitespace-nowrap"
+              className="bcm-header-logout inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#E60073] hover:bg-pink-50 shadow-sm cursor-pointer whitespace-nowrap"
             >
               <LogOut className="h-3.5 w-3.5" />
               Keluar

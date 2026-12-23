@@ -1298,3 +1298,18 @@ export function resetOperationalData(): void {
   cachedDb = buildInitialDb();
   saveDb();
 }
+
+export function replaceDbState(nextDb: DatabaseState): void {
+  cachedDb = nextDb;
+  saveDb();
+}
+
+export function createPreRestoreSnapshot(): void {
+  if (!cachedDb) return;
+  if (!fs.existsSync(DB_DIR)) {
+    fs.mkdirSync(DB_DIR, { recursive: true });
+  }
+  const snapPath = path.join(DB_DIR, 'beauty_care_me_db.pre-restore.json');
+  fs.writeFileSync(snapPath, JSON.stringify(cachedDb, null, 2), 'utf-8');
+}
+

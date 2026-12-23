@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Code2,
   Copy,
@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  Loader2,
   Lock,
   Pencil,
   Plus,
@@ -16,6 +17,7 @@ import {
   Star,
   Trash2,
   Unlock,
+  Upload,
   X,
 } from 'lucide-react';
 import type {
@@ -29,6 +31,7 @@ import type {
 } from '../../types';
 import { apiFetch } from '../../lib/api';
 import { downloadTextFile, formatTanggalWaktuID, safeImageUrl } from '../../utils/format';
+import { BrandLogo } from '../BrandLogo';
 import { ConfirmModal } from '../ConfirmModal';
 import { ImageUploadField } from '../ImageUploadField';
 import { FacebookIcon, InstagramIcon, ThreadsIcon, TikTokIcon, XSocialIcon, YouTubeIcon } from '../SocialIcons';
@@ -387,6 +390,14 @@ export function SettingsView({
   const [gasFiles, setGasFiles] = useState<{ name: string; size: number; lines: number }[]>([]);
   const [selectedGas, setSelectedGas] = useState<{ name: string; content: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState<{
+    filename: string;
+    sizeKb: number;
+    payload: Record<string, unknown>;
+    summary: { label: string; count: number }[];
+  } | null>(null);
 
   // Server-verified Google Apps Script password lock (token kept strictly in React memory)
   const [gasStatus, setGasStatus] = useState<{
@@ -446,9 +457,37 @@ export function SettingsView({
   const saveSettings = async (e: FormEvent) => {
     e.preventDefault();
     if (!settings) return;
-    await apiFetch('/api/settings', { method: 'PUT', body: JSON.stringify(settings) });
-    onNotify('success', 'Pengaturan perusahaan & website berhasil disimpan.');
-    onWebsiteUpdated();
+    try {
+      const updated = await apiFetch<SettingsRecord>('/api/settings', { method: 'PUT', body: JSON.stringify(settings) });
+      setSettings(updated);
+      onNotify('success', 'Pengaturan perusahaan & website berhasil disimpan.');
+      onWebsiteUpdated();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Gagal menyimpan pengaturan.');
+    }
+  };
+
+  const handleLogoChange = async (url: string) => {
+    if (!settings) return;
+    const prevUrl = settings.logo_url || '';
+    setSettings((prev) => (prev ? { ...prev, logo_url: url } : prev));
+    try {
+      const updated = await apiFetch<SettingsRecord>('/api/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ logo_url: url }),
+      });
+      setSettings(updated);
+      onWebsiteUpdated();
+      onNotify(
+        'success',
+        url
+          ? 'Logo perusahaan berhasil diunggah & langsung ditampilkan di dashboard dan website.'
+          : 'Logo dikembalikan ke logo default.'
+      );
+    } catch (err) {
+      setSettings((prev) => (prev ? { ...prev, logo_url: prevUrl } : prev));
+      onNotify('error', err instanceof Error ? err.message : 'Gagal menyimpan logo perusahaan.');
+    }
   };
 
   const addUser = async (e: FormEvent) => {
@@ -479,6 +518,93 @@ export function SettingsView({
     const data = await apiFetch<Record<string, unknown>>('/api/system/backup');
     downloadTextFile('beauty-care-me-backup.json', JSON.stringify(data, null, 2), 'application/json');
     onNotify('success', 'File backup JSON berhasil diunduh.');
+  };
+
+  const handleSelectRestoreFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!/\.json$/i.test(file.name) && file.type && file.type !== 'application/json') {
+      onNotify('error', 'Format file tidak didukung. Pilih file backup berekstensi .json.');
+      return;
+    }
+    if (file.size > 9 * 1024 * 1024) {
+      onNotify('error', 'Ukuran file JSON terlalu besar. Maksimal 9 MB.');
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as unknown;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Isi file JSON harus berupa objek database Beauty Care Me.');
+      }
+      const obj = parsed as Record<string, unknown>;
+      const countOf = (key: string) => (Array.isArray(obj[key]) ? (obj[key] as unknown[]).length : 0);
+      const hasSettings = Boolean(obj.Settings && typeof obj.Settings === 'object' && !Array.isArray(obj.Settings));
+      const coreCount =
+        countOf('Roles') +
+        countOf('Customers') +
+        countOf('Services') +
+        countOf('Products') +
+        countOf('Transactions') +
+        countOf('Employees');
+
+      if (!hasSettings && coreCount === 0) {
+        throw new Error('File JSON ini tidak memiliki struktur database Beauty Care Me yang valid.');
+      }
+
+      const summary = [
+        { label: 'Pelanggan', count: countOf('Customers') },
+        { label: 'Layanan', count: countOf('Services') },
+        { label: 'Produk', count: countOf('Products') },
+        { label: 'Karyawan', count: countOf('Employees') },
+        { label: 'Transaksi POS', count: countOf('Transactions') },
+        { label: 'Booking Salon', count: countOf('Salon_Bookings') },
+        { label: 'Booking Wedding', count: countOf('Wedding_Bookings') },
+        { label: 'Pengeluaran', count: countOf('Expenses') },
+        { label: 'Gaji / Payroll', count: countOf('Salaries') },
+        { label: 'Laci Kas', count: countOf('Cash_Drawers') },
+        { label: 'Jurnal Neraca', count: countOf('Journal') },
+        { label: 'Galeri & Testimoni', count: countOf('Gallery') + countOf('Testimonials') },
+      ];
+
+      setPendingRestore({
+        filename: file.name,
+        sizeKb: Math.max(1, Math.round(file.size / 1024)),
+        payload: obj,
+        summary,
+      });
+    } catch (err) {
+      onNotify(
+        'error',
+        err instanceof Error ? `Gagal membaca file JSON: ${err.message}` : 'File JSON tidak valid.'
+      );
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!pendingRestore) return;
+    setRestoreBusy(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; message?: string }>('/api/system/restore', {
+        method: 'POST',
+        body: JSON.stringify({
+          filename: pendingRestore.filename,
+          database: pendingRestore.payload,
+        }),
+      });
+      setPendingRestore(null);
+      onNotify('success', res.message || 'Database JSON berhasil dipulihkan.');
+      onChanged();
+      onWebsiteUpdated();
+      void load();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Gagal memulihkan database JSON.');
+    } finally {
+      setRestoreBusy(false);
+    }
   };
 
   const handleReset = async () => {
@@ -626,9 +752,9 @@ export function SettingsView({
               <ImageUploadField
                 label="Logo Perusahaan"
                 value={settings.logo_url || ''}
-                onChange={(url) => setSettings({ ...settings, logo_url: url })}
+                onChange={(url) => void handleLogoChange(url)}
                 onError={(msg) => onNotify('error', msg)}
-                hint="Logo tampil di header website publik & dashboard admin (JPG/PNG/WebP, maks. 5 MB)"
+                hint="Rekomendasi PNG transparan / JPG / WebP (kotak atau memanjang, maks. 5 MB). Otomatis tersimpan & tampil di Dashboard dan Website."
                 aspect="logo"
               />
               <ImageUploadField
@@ -639,6 +765,19 @@ export function SettingsView({
                 hint="Disarankan rasio landscape 16:9 (JPG/PNG/WebP, maks. 5 MB)"
                 aspect="wide"
               />
+            </div>
+            <div className="rounded-xl border border-[#F6D5E5] bg-[#FFF8FB] p-3.5 space-y-2">
+              <p className="text-[11px] font-semibold text-[#594A6B]">Pratinjau Tampilan Logo</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-[#FCE4EF] px-4 py-2.5">
+                  <BrandLogo size="sm" logoUrl={settings.logo_url} companyName={settings.company_name} />
+                  <span className="text-[10px] font-medium text-[#594A6B]">Header &amp; Navbar</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#29213A] px-4 py-2.5">
+                  <BrandLogo size="sm" tone="dark" logoUrl={settings.logo_url} companyName={settings.company_name} />
+                  <span className="text-[10px] font-medium text-pink-100/75">Footer Website</span>
+                </div>
+              </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div><label className="font-semibold block mb-1">Nama Perusahaan</label><input value={settings.company_name} onChange={(e) => setSettings({ ...settings, company_name: e.target.value })} className="w-full rounded-xl border border-[#E6C5D5] px-3 py-2" /></div>
@@ -701,13 +840,32 @@ export function SettingsView({
               <button type="button" onClick={() => void handleSeedDemo()} className="inline-flex items-center gap-1.5 rounded-full bg-[#7B2CBF] px-4 py-2 text-xs font-semibold text-white cursor-pointer">
                 <Sparkles className="h-3.5 w-3.5" /> Muat 25 Data Demo Lengkap
               </button>
-              <button type="button" onClick={() => void handleBackup()} className="inline-flex items-center gap-1.5 rounded-full border border-[#E6C5D5] bg-white px-4 py-2 text-xs font-semibold cursor-pointer">
+              <button type="button" onClick={() => void handleBackup()} className="inline-flex items-center gap-1.5 rounded-full border border-[#E6C5D5] bg-white px-4 py-2 text-xs font-semibold cursor-pointer hover:bg-[#FFF5FA]">
                 <Download className="h-3.5 w-3.5" /> Backup Database JSON
+              </button>
+              <input
+                ref={restoreInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={(e) => void handleSelectRestoreFile(e)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={restoreBusy}
+                onClick={() => restoreInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E60073]/40 bg-[#FCE4EF]/60 px-4 py-2 text-xs font-semibold text-[#C2005B] hover:bg-[#FCE4EF] cursor-pointer disabled:opacity-60"
+              >
+                {restoreBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                Upload Database JSON
               </button>
               <button type="button" onClick={() => setConfirmReset(true)} className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 cursor-pointer">
                 <RotateCcw className="h-3.5 w-3.5" /> Reset Operasional (Rp 0)
               </button>
             </div>
+            <p className="text-[11px] text-[#594A6B]">
+              Upload file backup <code className="font-mono-num">.json</code> (maks. 9 MB) untuk memulihkan data. Khusus Super Admin — akun login &amp; password Apps Script tetap aman dipertahankan.
+            </p>
           </div>
         </div>
       )}
@@ -997,6 +1155,63 @@ export function SettingsView({
               </form>
             </div>
           )}
+        </div>
+      )}
+
+      {pendingRestore && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-[#29213A]">Pulihkan Database dari File JSON?</h3>
+                <p className="text-xs text-[#594A6B] mt-0.5">
+                  File: <strong className="text-[#29213A]">{pendingRestore.filename}</strong> ({pendingRestore.sizeKb} KB)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingRestore(null)}
+                disabled={restoreBusy}
+                className="text-slate-400 hover:text-[#29213A] cursor-pointer"
+                aria-label="Tutup"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              {pendingRestore.summary.map((item) => (
+                <div key={item.label} className="rounded-xl bg-[#FFF8FB] border border-[#FCE4EF] px-3 py-2 flex items-center justify-between gap-2">
+                  <span className="text-[#594A6B] truncate">{item.label}</span>
+                  <span className="font-mono-num font-bold text-[#29213A]">{item.count}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+              Seluruh data operasional saat ini akan diganti dengan isi file backup tersebut (salinan cadangan otomatis disimpan di server sebelum pemulihan). <strong>Akun login &amp; password proteksi Google Apps Script tetap aman dipertahankan.</strong>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={restoreBusy}
+                onClick={() => setPendingRestore(null)}
+                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-[#29213A] cursor-pointer disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={restoreBusy}
+                onClick={() => void handleConfirmRestore()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#E60073] px-5 py-2 text-xs font-bold text-white hover:bg-[#C20060] cursor-pointer disabled:opacity-60"
+              >
+                {restoreBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                {restoreBusy ? 'Memulihkan...' : 'Pulihkan Database'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

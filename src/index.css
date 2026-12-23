@@ -21,6 +21,7 @@
   body {
     background-color: #FFF8FB;
     color: #29213A;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 }
 
@@ -53,6 +54,250 @@
   border: 1px solid #F6D5E5;
 }
 
+.bcm-hero-overlay {
+  background: linear-gradient(90deg, rgba(255, 245, 250, 0.95) 0%, rgba(255, 245, 250, 0.82) 52%, rgba(255, 245, 250, 0.15) 100%);
+}
+
+.bcm-wedding-section {
+  background: linear-gradient(180deg, rgba(252, 228, 239, 0.55) 0%, #FFF8FB 100%);
+}
+
+.bcm-auth-bg {
+  background: linear-gradient(135deg, #FFF0F6 0%, #FFF8FB 50%, #F4ECFF 100%);
+}
+
+/* ==========================================================================
+   MODE MALAM — ROYAL PURPLE / VIOLET NIGHT THEME
+   ========================================================================== */
+html.theme-dark {
+  color-scheme: dark;
+  --color-bcm-ink: #F5EEFF;
+  background-color: #130B24;
+  color: #F5EEFF;
+}
+
+html.theme-dark body {
+  background-color: #130B24 !important;
+  color: #F5EEFF !important;
+}
+
+html.theme-dark .bcm-header-gradient {
+  background: linear-gradient(95deg, #2D1154 0%, #5B1EA6 50%, #8B2FC9 100%);
+  border-bottom: 1px solid rgba(196, 150, 255, 0.22);
+}
+
+html.theme-dark .bcm-sidebar-active {
+  background: linear-gradient(90deg, #7C3AED 0%, #C026D3 55%, #E60073 100%);
+}
+
+html.theme-dark .bcm-card-shadow {
+  box-shadow: 0 12px 32px -12px rgba(7, 2, 20, 0.8), 0 0 0 1px rgba(168, 85, 247, 0.16);
+}
+
+html.theme-dark .bcm-soft-border {
+  border-color: #41266B !important;
+}
+
+html.theme-dark .bcm-hero-overlay {
+  background: linear-gradient(90deg, rgba(19, 11, 36, 0.96) 0%, rgba(28, 15, 56, 0.86) 54%, rgba(36, 17, 68, 0.34) 100%);
+}
+
+html.theme-dark .bcm-wedding-section {
+  background: linear-gradient(180deg, #1E103B 0%, #130B24 100%) !important;
+}
+
+html.theme-dark .bcm-auth-bg {
+  background: radial-gradient(circle at top left, #38186B 0%, #1B0E38 45%, #110822 100%) !important;
+}
+
+/* Primary app canvas & tinted backgrounds */
+html.theme-dark [class*="bg-[#FFF8FB]"],
+html.theme-dark [class*="bg-[#FFF7FA]"],
+html.theme-dark [class*="bg-[#FDF0F6]"] {
+  background-color: #130B24 !important;
+}
+
+html.theme-dark [class*="bg-[#FFF5FA]"] {
+  background-color: #1B1033 !important;
+}
+
+/* Cards & elevated surfaces */
+html.theme-dark .bg-white,
+html.theme-dark .bg-white\/90,
+html.theme-dark .bg-white\/95 {
+  background-color: #221440 !important;
+}
+
+/* Keep uploaded brand logo container white so transparent/dark logos stay legible */
+html.theme-dark .bcm-logo-ribbon,
+html.theme-dark .bcm-logo-frame {
+  background-color: #FFFFFF !important;
+}
+
+html.theme-dark [class*="bg-[#FCE4EF]"],
+html.theme-dark [class*="bg-[#F4ECFF]"],
+html.theme-dark [class*="bg-[#F8F1FF]"],
+html.theme-dark [class*="bg-[#FFF9ED]"] {
+  background-color: #2F1B57 !important;
+}
+
+html.theme-dark .bg-slate-50 {
+  background-color: #1A0F32 !important;
+}
+
+html.theme-dark .bg-slate-100 {
+  background-color: #2A194E !important;
+}
+
+/* Borders & dividers */
+html.theme-dark [class*="border-[#F6D5E5]"],
+html.theme-dark [class*="border-[#E6C5D5]"],
+html.theme-dark [class*="border-[#FCE4EF]"],
+html.theme-dark [class*="border-[#E6B2CB]"],
+html.theme-dark .border-slate-200,
+html.theme-dark .border-slate-100 {
+  border-color: #42276E !important;
+}
+
+html.theme-dark [class*="divide-[#FCE4EF]"] > :not(:first-child),
+html.theme-dark .divide-slate-100 > :not(:first-child),
+html.theme-dark .divide-slate-200 > :not(:first-child) {
+  border-color: #36205B !important;
+}
+
+/* Text colors (keep white text untouched on vivid buttons/gradients) */
+html.theme-dark [class*="text-[#29213A]"] {
+  color: #F4ECFF !important;
+}
+
+html.theme-dark [class*="text-[#594A6B]"] {
+  color: #C7B2E8 !important;
+}
+
+html.theme-dark [class*="text-[#8C1D4F]"] {
+  color: #F9A8D4 !important;
+}
+
+html.theme-dark [class*="text-[#C2005B]"] {
+  color: #FF75B5 !important;
+}
+
+html.theme-dark .text-slate-600,
+html.theme-dark .text-slate-700 {
+  color: #D4C2F0 !important;
+}
+
+html.theme-dark .text-slate-400,
+html.theme-dark .text-slate-500 {
+  color: #A892CC !important;
+}
+
+/* Keep brand name readable inside the white logo ribbon in AdminShell */
+html.theme-dark .bcm-logo-ribbon [class*="text-[#C2005B]"] {
+  color: #C2005B !important;
+}
+
+/* Soft semantic status tints tuned for violet night mode */
+html.theme-dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+html.theme-dark .text-emerald-700,
+html.theme-dark .text-emerald-800 {
+  color: #6EE7B7 !important;
+}
+html.theme-dark .border-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+html.theme-dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+html.theme-dark .text-amber-700,
+html.theme-dark .text-amber-800,
+html.theme-dark .text-amber-900 {
+  color: #FCD34D !important;
+}
+html.theme-dark .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+
+html.theme-dark .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+html.theme-dark .text-rose-600,
+html.theme-dark .text-rose-700 {
+  color: #FDA4AF !important;
+}
+html.theme-dark .border-rose-200 {
+  border-color: rgba(251, 113, 133, 0.35) !important;
+}
+
+html.theme-dark .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.16) !important;
+}
+html.theme-dark .text-sky-700 {
+  color: #7DD3FC !important;
+}
+
+/* Inputs, selects, textareas */
+html.theme-dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.theme-dark select,
+html.theme-dark textarea {
+  background-color: #180E2E !important;
+  border-color: #4E317D !important;
+  color: #F5EEFF !important;
+}
+
+html.theme-dark input::placeholder,
+html.theme-dark textarea::placeholder {
+  color: #9C84C2 !important;
+}
+
+html.theme-dark option {
+  background-color: #1B1033;
+  color: #F5EEFF;
+}
+
+/* Subtle hover surfaces */
+html.theme-dark [class*="hover:bg-[#FCE4EF]"]:hover,
+html.theme-dark [class*="hover:bg-[#FFF5FA]"]:hover,
+html.theme-dark .hover\:bg-pink-50:hover,
+html.theme-dark .hover\:bg-slate-50:hover {
+  background-color: #321E5C !important;
+}
+
+/* Footer keeps rich dark violet harmony */
+html.theme-dark footer {
+  background-color: #0D071A !important;
+  border-top: 1px solid #3B2361;
+}
+
+/* Keep the white Keluar button crisp on the dark purple header */
+html.theme-dark .bcm-header-logout {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+html.theme-dark .bcm-header-logout:hover {
+  background-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+/* Custom sleek violet scrollbar */
+html.theme-dark ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+html.theme-dark ::-webkit-scrollbar-track {
+  background: #140C26;
+}
+html.theme-dark ::-webkit-scrollbar-thumb {
+  background: #4C2A85;
+  border-radius: 9999px;
+}
+html.theme-dark ::-webkit-scrollbar-thumb:hover {
+  background: #6D28D9;
+}
+
 .print-only {
   display: none;
 }
@@ -64,7 +309,22 @@
   .print-only {
     display: block !important;
   }
-  body {
+  html,
+  html.theme-dark,
+  body,
+  html.theme-dark body {
     background: #FFFFFF !important;
+    color: #29213A !important;
+    color-scheme: light !important;
+  }
+  html.theme-dark .bg-white,
+  html.theme-dark [class*="bg-[#FFF8FB]"],
+  html.theme-dark [class*="bg-[#FFF7FA]"],
+  html.theme-dark [class*="bg-[#FFF5FA]"] {
+    background-color: #FFFFFF !important;
+  }
+  html.theme-dark [class*="text-[#29213A]"],
+  html.theme-dark [class*="text-[#594A6B]"] {
+    color: #29213A !important;
   }
 }

@@ -1443,7 +1443,7 @@ export function PayrollView({ onNotify, onChanged, settings }: PayrollViewProps)
               {/* Letterhead */}
               <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#E60073] pb-4">
                 <div className="space-y-1">
-                  <BrandLogo logoUrl={settings?.logo_url} companyName={settings?.company_name || 'Beauty Care Me'} />
+                  <BrandLogo size="md" logoUrl={settings?.logo_url} companyName={settings?.company_name || 'Beauty Care Me'} />
                   <p className="text-[11px] text-[#594A6B] max-w-sm">
                     {settings?.address || 'Beauty Care Me Salon & Wedding Organizer'}
                   </p>
